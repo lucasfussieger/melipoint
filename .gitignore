@@ -1,0 +1,11 @@
+/node_modules
+/public/maplibre/
+/.next/
+/out/
+.env*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+*.log
+.vercel
+/.claude/
