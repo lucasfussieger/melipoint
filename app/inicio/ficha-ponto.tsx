@@ -1,7 +1,7 @@
 "use client";
 
-// A ficha de um ponto: o nível, a última coleta e o que fazer lá.
-import { Check, Navigation, Plus, Trash2 } from "lucide-react";
+// A ficha de um ponto: as abelhas, o nível, a última coleta e o que fazer lá.
+import { Check, Navigation, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import type { Catalogo } from "@/lib/catalogo";
 import type { Ponto, TarefaId } from "@/lib/entidades";
@@ -10,6 +10,7 @@ import type { Resultado } from "@/lib/resultado";
 import { nivelDoPonto, prazosDe, situacaoDoPonto, ultimaColetaDe, type Prazo } from "@/lib/manejo";
 import { concluirTarefa, desfazerRegistro, excluirPonto } from "../acoes";
 import Folha from "../components/folha";
+import EditarEspecies from "./editar-especies";
 import RegistrarColeta from "./registrar-coleta";
 import { botao, botaoPequeno, COR_DO_NIVEL, botaoPerigo, botaoSecundario, cartao, COR_DA_SITUACAO, rotuloSecao } from "../components/ui";
 
@@ -18,6 +19,7 @@ export default function FichaPonto({ catalogo, ponto, aoFechar }: { catalogo: Ca
   const [excluindo, setExcluindo] = useState(false);
   /** O formulário de coleta aberto, já no tipo escolhido. */
   const [coletando, setColetando] = useState<TarefaId | null>(null);
+  const [editando, setEditando] = useState(false);
   const [erro, setErro] = useState("");
 
   const [gravando, iniciar] = useTransition();
@@ -70,6 +72,15 @@ export default function FichaPonto({ catalogo, ponto, aoFechar }: { catalogo: Ca
     );
   }
 
+  if (editando) {
+    return (
+      // Com `key`, a ficha não herda a rolagem desta lista (nem o contrário).
+      <Folha key="abelhas" titulo="Abelhas do ponto" subtitulo={ponto.nome} aoFechar={() => setEditando(false)}>
+        <EditarEspecies catalogo={catalogo} ponto={ponto} aoSalvar={() => setEditando(false)} />
+      </Folha>
+    );
+  }
+
   const linha = (prazo: Prazo) => (
     <li key={prazo.id} className={`${cartao} p-3.5`}>
       <div className="flex items-center gap-3">
@@ -103,14 +114,20 @@ export default function FichaPonto({ catalogo, ponto, aoFechar }: { catalogo: Ca
   return (
     <Folha
       titulo={ponto.nome}
-      subtitulo={
-        <span className="flex flex-wrap items-center gap-2">
-          <span className={`rounded-full px-2 py-0.5 text-[12px] font-medium ${COR_DA_SITUACAO[situacao].selo}`}>{COR_DA_SITUACAO[situacao].nome}</span>
-          {ponto.especies.join(", ")}
-        </span>
-      }
+      subtitulo={<span className={`rounded-full px-2 py-0.5 text-[12px] font-medium ${COR_DA_SITUACAO[situacao].selo}`}>{COR_DA_SITUACAO[situacao].nome}</span>}
       aoFechar={aoFechar}
     >
+      <div className={`${cartao} mb-2 flex items-center gap-3 p-3.5`}>
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] text-zinc-500">Abelhas</p>
+          <p className="break-words text-[15px] font-medium">{ponto.especies.join(", ")}</p>
+        </div>
+        <button type="button" onClick={() => setEditando(true)} className={`${botaoPequeno} bg-white`} aria-label="Editar abelhas do ponto">
+          <Pencil className="size-4" aria-hidden="true" />
+          Editar
+        </button>
+      </div>
+
       <div className={`${cartao} mb-2 p-3.5`}>
         <div className="flex items-baseline justify-between gap-3">
           <span className="text-[13px] text-zinc-500">Nível do ponto</span>

@@ -25,7 +25,7 @@ export default function PainelPontos({ itens, aoEscolher }: { itens: ItemDoPaine
                 <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl text-[15px] font-semibold ${COR_DA_SITUACAO[p.situacao].selo}`}>{p.nivel}</span>
                 <span className="min-w-0">
                   <span className="block truncate text-[14px] font-medium">{p.nome}</span>
-                  <span className="block truncate text-[12.5px] text-zinc-500">{p.especies.join(", ")}</span>
+                  <span className="block break-words text-[12.5px] text-zinc-500">{p.especies.join(", ")}</span>
                 </span>
               </button>
             </li>

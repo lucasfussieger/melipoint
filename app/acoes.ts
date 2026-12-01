@@ -3,6 +3,7 @@
 // As gravações dos pontos. Cada ação confere quem é, valida a entrada e só mexe
 // em ponto do próprio usuário.
 import { revalidatePath } from "next/cache";
+import type { TransactionSql } from "postgres";
 import { z } from "zod";
 import { exigirUsuario } from "@/lib/auth/dal";
 import { db } from "@/lib/db";
@@ -13,11 +14,25 @@ import { certo, recusa, type Resultado } from "@/lib/resultado";
 const SUMIU = "Ponto não encontrado.";
 const uuid = z.uuid();
 
+const Especies = z.array(z.string().trim().min(1).max(40)).min(1).max(20);
+
+/** Liga as espécies ao ponto, criando as que a pessoa digitou. */
+async function ligarEspecies(sql: TransactionSql, pontoId: string, usuarioId: string, especies: string[]) {
+  for (const especie of new Set(especies)) {
+    let [linha] = await sql`
+      SELECT id FROM especies
+      WHERE lower(nome) = lower(${especie}) AND (usuario_id IS NULL OR usuario_id = ${usuarioId})`;
+    // Espécie digitada: entra como do usuário.
+    linha ??= (await sql`INSERT INTO especies (nome, usuario_id) VALUES (${especie}, ${usuarioId}) RETURNING id`)[0];
+    await sql`INSERT INTO ponto_especies (ponto_id, especie_id) VALUES (${pontoId}, ${linha.id}) ON CONFLICT DO NOTHING`;
+  }
+}
+
 const NovoPonto = z.object({
   nome: z.string().trim().min(1).max(60),
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
-  especies: z.array(z.string().trim().min(1).max(40)).min(1).max(20),
+  especies: Especies,
   produtos: z.array(z.string()).min(1).max(20),
 });
 
@@ -32,14 +47,7 @@ export async function criarPonto(entrada: z.input<typeof NovoPonto>): Promise<Re
       INSERT INTO pontos (usuario_id, nome, lat, lng, criado_em)
       VALUES (${usuario.id}, ${nome}, ${lat}, ${lng}, ${hoje()}) RETURNING id`;
 
-    for (const especie of new Set(especies)) {
-      let [linha] = await sql`
-        SELECT id FROM especies
-        WHERE lower(nome) = lower(${especie}) AND (usuario_id IS NULL OR usuario_id = ${usuario.id})`;
-      // Espécie digitada: entra como do usuário.
-      linha ??= (await sql`INSERT INTO especies (nome, usuario_id) VALUES (${especie}, ${usuario.id}) RETURNING id`)[0];
-      await sql`INSERT INTO ponto_especies (ponto_id, especie_id) VALUES (${ponto.id}, ${linha.id}) ON CONFLICT DO NOTHING`;
-    }
+    await ligarEspecies(sql, ponto.id, usuario.id, especies);
 
     // As escolhidas e os cuidados automáticos; id que não existe é ignorado.
     await sql`
@@ -51,6 +59,26 @@ export async function criarPonto(entrada: z.input<typeof NovoPonto>): Promise<Re
 
   revalidatePath("/", "layout");
   return certo(id);
+}
+
+/** Troca as espécies do ponto. O que se extrai lá não muda. */
+export async function editarEspecies(pontoId: string, entrada: string[]): Promise<Resultado> {
+  const usuario = await exigirUsuario();
+  if (!uuid.safeParse(pontoId).success) return recusa(SUMIU);
+  const lido = Especies.safeParse(entrada);
+  if (!lido.success) return recusa("Escolha pelo menos uma espécie.");
+
+  const achou = await db().begin(async (sql) => {
+    const [ponto] = await sql`SELECT id FROM pontos WHERE id = ${pontoId} AND usuario_id = ${usuario.id} FOR UPDATE`;
+    if (!ponto) return false;
+    await sql`DELETE FROM ponto_especies WHERE ponto_id = ${pontoId}`;
+    await ligarEspecies(sql, pontoId, usuario.id, lido.data);
+    return true;
+  });
+
+  if (!achou) return recusa(SUMIU);
+  revalidatePath("/", "layout");
+  return certo(null);
 }
 
 /** Marca um CUIDADO como feito hoje. Extração se registra com a quantidade. */

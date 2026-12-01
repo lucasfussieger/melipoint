@@ -5,12 +5,13 @@
 import { ArrowLeft, Check, LoaderCircle, LocateFixed, MapPin, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState, useTransition } from "react";
-import { produtosSugeridos, tipoPara, tiposEscolhiveis, type Catalogo } from "@/lib/catalogo";
+import { juntarEspecies, produtosSugeridos, tipoPara, tiposEscolhiveis, type Catalogo } from "@/lib/catalogo";
 import type { TarefaId } from "@/lib/entidades";
 import { descreverEpoca } from "@/lib/manejo";
 import { criarPonto } from "../acoes";
+import EscolhaEspecies from "../components/escolha-especies";
 import type { Local } from "../components/mapa";
-import { botao, botaoSecundario, campoTexto, cartao, textoAjuda } from "../components/ui";
+import { botao, botaoSecundario, campoTexto, cartao, opcao, textoAjuda } from "../components/ui";
 
 const Mapa = dynamic(() => import("../components/mapa"), { ssr: false });
 
@@ -42,7 +43,7 @@ export default function NovoPonto({
 
   const [salvando, iniciar] = useTransition();
 
-  const todasEspecies = outra.trim() ? [...especies, outra.trim()] : especies;
+  const todasEspecies = juntarEspecies(catalogo, especies, outra);
   const produtos = escolhidos ?? produtosSugeridos(catalogo, todasEspecies);
   const podeAvancar = [local !== null, nome.trim().length > 0, todasEspecies.length > 0, produtos.length > 0][passo];
 
@@ -95,9 +96,6 @@ export default function NovoPonto({
   }
 
   const alternar = <T,>(lista: T[], item: T) => (lista.includes(item) ? lista.filter((i) => i !== item) : [...lista, item]);
-
-  const opcao = (ativa: boolean) =>
-    `flex w-full items-center gap-3 rounded-2xl p-3.5 text-left transition-colors ${ativa ? "bg-zinc-900 text-white" : "bg-superficie active:bg-superficie-forte"}`;
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Novo ponto de coleta" className="folha-centro folha-sobe fixed inset-0 z-[80] flex justify-center bg-white sm:items-center sm:bg-zinc-950/45 sm:p-6">
@@ -171,41 +169,16 @@ export default function NovoPonto({
           )}
 
           {passo === 2 && (
-            <div className="flex flex-col gap-2">
-              <p className={textoAjuda}>Marque uma ou mais.</p>
-              {catalogo.especies.map((e) => {
-                const ativa = especies.includes(e.nome);
-                return (
-                  <button
-                    key={e.nome}
-                    type="button"
-                    aria-pressed={ativa}
-                    onClick={() => {
-                      setEspecies(alternar(especies, e.nome));
-                      setEscolhidos(null);
-                    }}
-                    className={opcao(ativa)}
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[15px] font-medium">{e.nome}</span>
-                      <span className={`block truncate text-[12.5px] italic ${ativa ? "text-zinc-300" : "text-zinc-500"}`}>{e.cientifico}</span>
-                    </span>
-                    {ativa && <Check className="size-5 shrink-0" aria-hidden="true" />}
-                  </button>
-                );
-              })}
-              <input
-                value={outra}
-                onChange={(e) => {
-                  setOutra(e.target.value);
-                  setEscolhidos(null);
-                }}
-                maxLength={40}
-                placeholder="Outra espécie"
-                aria-label="Outra espécie"
-                className={`${campoTexto} shrink-0`}
-              />
-            </div>
+            <EscolhaEspecies
+              catalogo={catalogo}
+              especies={especies}
+              outra={outra}
+              aoMudar={(novas, texto) => {
+                setEspecies(novas);
+                setOutra(texto);
+                setEscolhidos(null);
+              }}
+            />
           )}
 
           {passo === 3 && (

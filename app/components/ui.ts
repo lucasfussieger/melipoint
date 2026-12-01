@@ -14,6 +14,9 @@ export const botaoFlutuante = `${BASE_BOTAO} relative size-12 rounded-full bg-wh
 export const campoTexto = `h-12 w-full rounded-xl bg-controle px-3.5 text-[16px] text-zinc-900 placeholder:text-zinc-400 hover:bg-controle-forte outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/15`;
 
 export const cartao = "rounded-2xl bg-superficie";
+/** Linha que se marca e desmarca, nas listas de escolha. */
+export const opcao = (ativa: boolean) =>
+  `flex w-full items-center gap-3 rounded-2xl p-3.5 text-left transition-colors ${ativa ? "bg-zinc-900 text-white" : "bg-superficie active:bg-superficie-forte"}`;
 export const rotuloSecao = "text-[12px] font-semibold uppercase tracking-wide text-zinc-500";
 export const tituloDaPagina = "text-[20px] font-semibold tracking-[-0.02em] text-zinc-950";
 export const textoAjuda = "text-[13px] leading-relaxed text-zinc-500";

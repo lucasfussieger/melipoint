@@ -38,9 +38,8 @@ export default async function Pontos() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-medium">{ponto.nome}</span>
-                <span className="block truncate text-[13px] text-zinc-500">
-                  {ponto.especies.join(", ")} · {ultima ? `coleta em ${dataCurta(ultima)}` : "sem coleta"}
-                </span>
+                <span className="block break-words text-[13px] text-zinc-500">{ponto.especies.join(", ")}</span>
+                <span className="block truncate text-[13px] text-zinc-400">{ultima ? `Coleta em ${dataCurta(ultima)}` : "Sem coleta"}</span>
               </span>
               <ChevronRight className="size-4 shrink-0 text-zinc-400" aria-hidden="true" />
             </Link>

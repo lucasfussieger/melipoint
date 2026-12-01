@@ -46,6 +46,18 @@ export interface Catalogo {
 /** O que se escolhe no cadastro: os cuidados são automáticos. */
 export const tiposEscolhiveis = (catalogo: Catalogo) => catalogo.tipos.filter((t) => t.categoria !== "cuidado");
 
+/**
+ * As marcadas mais a digitada, sem repetir. Maiúscula não diferencia: "jataí"
+ * digitado é a Jataí do catálogo.
+ */
+export function juntarEspecies(catalogo: Catalogo, especies: string[], outra: string): string[] {
+  const digitada = outra.trim();
+  if (!digitada) return especies;
+  const igual = (nome: string) => nome.toLowerCase() === digitada.toLowerCase();
+  const nome = catalogo.especies.find((e) => igual(e.nome))?.nome ?? especies.find(igual) ?? digitada;
+  return especies.includes(nome) ? especies : [...especies, nome];
+}
+
 /** O que vem marcado para as espécies escolhidas. Multiplicação é sempre escolha da pessoa. */
 export function produtosSugeridos(catalogo: Catalogo, especies: string[]): TarefaId[] {
   const sugeridos = new Set(especies.flatMap((nome) => catalogo.especies.find((e) => e.nome === nome)?.produtos ?? ["mel"]));
